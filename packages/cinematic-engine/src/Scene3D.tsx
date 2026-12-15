@@ -1,9 +1,16 @@
 'use client';
 
 import React, { Component, useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, type ThreeElements } from '@react-three/fiber';
 import { Environment, Float, MeshDistortMaterial, OrbitControls, Sparkles } from '@react-three/drei';
 import type * as THREE from 'three';
+
+declare module 'react' {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace JSX {
+    interface IntrinsicElements extends ThreeElements {}
+  }
+}
 
 export type ThreeDPreset =
   | 'torus-luxury'

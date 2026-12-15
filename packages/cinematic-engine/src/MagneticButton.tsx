@@ -63,7 +63,7 @@ export function MagneticButton({
       style={baseStyle}
       onClick={onClick}
     >
-      {children}
+      <span className="inline-flex items-center justify-center gap-2">{children as unknown as string}</span>
     </motion.div>
   );
 
