@@ -425,25 +425,30 @@ function buildSection(
   }
 }
 
-export async function generateCinematicWebsite(input: GenerationInput): Promise<WebsiteConfig> {
+export async function generateCinematicWebsite(
+  input: GenerationInput & { referenceContext?: string }
+): Promise<WebsiteConfig> {
   const subject = extractSubjectFromPrompt(input.prompt);
-  const styleId = inferDesignStyle(input.prompt, input.styleId);
-  const style = getDesignStyle(styleId);
-  const copy = buildDomainCopy(subject, styleId, input);
+  let styleId = inferDesignStyle(input.prompt, input.styleId);
+  let copy = buildDomainCopy(subject, styleId, input);
   const now = new Date().toISOString();
 
-  // Optional LLM enrichment if GEMINI_API_KEY is configured on server
+  // Real Gemini AI Design Brain when GEMINI_API_KEY is configured on server
   const runtimeEnv = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
-  if (runtimeEnv?.GEMINI_API_KEY) {
+  const apiKey = runtimeEnv?.GEMINI_API_KEY;
+  if (apiKey) {
     try {
-      const enriched = await tryEnrichWithGemini(input, styleId, copy);
+      const enriched = await tryEnrichWithGemini(apiKey, input, styleId, copy);
       if (enriched) {
-        return WebsiteConfigSchema.parse(enriched);
+        styleId = enriched.styleId;
+        copy = enriched.copy;
       }
     } catch {
       // Fallback gracefully to deterministic AI Design Brain
     }
   }
+
+  const style = getDesignStyle(styleId);
 
   const sections = style.recommendedSequence.map((secType, idx) =>
     buildSection(secType, idx, copy, styleId, input.referenceImageDataUrl)
@@ -485,10 +490,79 @@ export async function generateCinematicWebsite(input: GenerationInput): Promise<
 }
 
 async function tryEnrichWithGemini(
-  _input: GenerationInput,
-  _styleId: DesignStyleId,
-  _copy: DomainCopyProfile
-): Promise<WebsiteConfig | null> {
-  // Server-side hook for Gemini JSON generation; returns null to use deterministic engine unless enabled
-  return null;
+  apiKey: string,
+  input: GenerationInput & { referenceContext?: string },
+  fallbackStyleId: DesignStyleId,
+  fallbackCopy: DomainCopyProfile
+): Promise<{ styleId: DesignStyleId; copy: DomainCopyProfile } | null> {
+  const validStyles = DESIGN_STYLE_LIST.map((s) => `${s.id} (${s.name})`).join(', ');
+  const systemInstruction = `You are an elite creative director and web architect for Cinematic AI Studio.
+Analyze the user's request and return ONLY valid JSON matching this exact shape:
+{
+  "styleId": one of [${DESIGN_STYLE_LIST.map((s) => `"${s.id}"`).join(', ')}],
+  "category": "string",
+  "brandName": "string",
+  "eyebrow": "string",
+  "headline": "string (bold, poetic, agency-grade, max 9 words)",
+  "subheadline": "string (compelling value proposition, 1-2 sentences)",
+  "audience": "string",
+  "ctaPrimary": "string (2-3 words)",
+  "ctaSecondary": "string (2-3 words)",
+  "storyHeadline": "string",
+  "storyItems": [{ "title": "string", "description": "string", "metric": "string" }] (3 items),
+  "showcaseHeadline": "string",
+  "showcaseItems": [{ "title": "string", "description": "string", "metric": "string" }] (4 items),
+  "metrics": [{ "metric": "string", "title": "string", "description": "string" }] (4 items),
+  "testimonials": [{ "quote": "string", "author": "string", "role": "string" }] (3 items)
+}
+Available styles: ${validStyles}.
+${input.styleId ? `User explicitly chose styleId: "${input.styleId}", so keep styleId as "${input.styleId}".` : ''}
+${input.referenceContext ? `Reference website context: ${input.referenceContext}` : ''}`;
+
+  const parts: Array<Record<string, unknown>> = [
+    { text: `${systemInstruction}\n\nUser Prompt: ${input.prompt}` },
+  ];
+
+  if (input.referenceImageDataUrl?.startsWith('data:image/')) {
+    const match = input.referenceImageDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+    if (match?.[1] && match?.[2]) {
+      parts.push({ inlineData: { mimeType: match[1], data: match[2] } });
+    }
+  }
+
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: { responseMimeType: 'application/json', temperature: 0.7 },
+      }),
+    }
+  );
+
+  if (!res.ok) return null;
+  const json = (await res.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!rawText) return null;
+
+  const parsed = JSON.parse(rawText) as Partial<DomainCopyProfile> & { styleId?: DesignStyleId };
+  const chosenStyle =
+    input.styleId ??
+    (parsed.styleId && DESIGN_STYLE_LIST.some((s) => s.id === parsed.styleId) ? parsed.styleId : fallbackStyleId);
+
+  return {
+    styleId: chosenStyle,
+    copy: {
+      ...fallbackCopy,
+      ...parsed,
+      storyItems: parsed.storyItems?.length ? parsed.storyItems : fallbackCopy.storyItems,
+      showcaseItems: parsed.showcaseItems?.length ? parsed.showcaseItems : fallbackCopy.showcaseItems,
+      metrics: parsed.metrics?.length ? parsed.metrics : fallbackCopy.metrics,
+      testimonials: parsed.testimonials?.length ? parsed.testimonials : fallbackCopy.testimonials,
+    },
+  };
 }

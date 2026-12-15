@@ -138,7 +138,11 @@ export function VisualEditor({ projectId }: { projectId: string }) {
         commitChange(data.config as WebsiteConfig);
         setAiLog((prev) => [`AI: ${data.summary}`, ...prev]);
         setAiCommand('');
+      } else {
+        setAiLog((prev) => [`Error: ${data.error || res.statusText}`, ...prev]);
       }
+    } catch (err) {
+      setAiLog((prev) => [`Error: ${err instanceof Error ? err.message : 'Request failed'}`, ...prev]);
     } finally {
       setAiLoading(false);
     }
@@ -550,6 +554,111 @@ export function VisualEditor({ projectId }: { projectId: string }) {
                     <option value="hyper">Hyper</option>
                   </select>
                 </div>
+
+                {selectedSection.content.primaryCta && (
+                  <div>
+                    <label className="block text-zinc-400 mb-1">Primary CTA Label</label>
+                    <input
+                      type="text"
+                      value={selectedSection.content.primaryCta.label}
+                      onChange={(e) =>
+                        updateSelectedSection((s) => ({
+                          ...s,
+                          content: {
+                            ...s.content,
+                            primaryCta: s.content.primaryCta
+                              ? { ...s.content.primaryCta, label: e.target.value }
+                              : undefined,
+                          },
+                        }))
+                      }
+                      className="w-full rounded border border-white/15 bg-[#06070a] px-2.5 py-2"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-zinc-400 mb-1">Primary Image URL</label>
+                  <input
+                    type="url"
+                    value={selectedSection.content.media?.[0]?.url ?? ''}
+                    placeholder="https://images.unsplash.com/..."
+                    onChange={(e) =>
+                      updateSelectedSection((s) => {
+                        const existing = s.content.media ?? [];
+                        const first = existing[0] ?? {
+                          id: 'media-0',
+                          url: '',
+                          alt: s.content.headline,
+                          type: 'image' as const,
+                        };
+                        return {
+                          ...s,
+                          content: {
+                            ...s.content,
+                            media: [{ ...first, url: e.target.value }, ...existing.slice(1)],
+                          },
+                        };
+                      })
+                    }
+                    className="w-full rounded border border-white/15 bg-[#06070a] px-2.5 py-2"
+                  />
+                </div>
+
+                <label className="flex items-center justify-between pt-1 text-zinc-300 cursor-pointer">
+                  <span>Section Visible</span>
+                  <input
+                    type="checkbox"
+                    checked={selectedSection.visible}
+                    onChange={(e) =>
+                      updateSelectedSection((s) => ({ ...s, visible: e.target.checked }))
+                    }
+                  />
+                </label>
+
+                {(selectedSection.content.items ?? []).length > 0 && (
+                  <div className="pt-3 border-t border-white/10 space-y-2.5">
+                    <div className="text-[10px] uppercase tracking-wider text-zinc-400">
+                      Section Cards / Items
+                    </div>
+                    {(selectedSection.content.items ?? []).map((item, idx) => (
+                      <div key={item.id} className="rounded border border-white/10 bg-[#06070a] p-2 space-y-1.5">
+                        <input
+                          type="text"
+                          value={item.title}
+                          onChange={(e) =>
+                            updateSelectedSection((s) => ({
+                              ...s,
+                              content: {
+                                ...s.content,
+                                items: (s.content.items ?? []).map((it, i) =>
+                                  i === idx ? { ...it, title: e.target.value } : it
+                                ),
+                              },
+                            }))
+                          }
+                          className="w-full rounded border border-white/10 bg-transparent px-2 py-1 text-[11px] font-medium"
+                        />
+                        <textarea
+                          rows={2}
+                          value={item.description}
+                          onChange={(e) =>
+                            updateSelectedSection((s) => ({
+                              ...s,
+                              content: {
+                                ...s.content,
+                                items: (s.content.items ?? []).map((it, i) =>
+                                  i === idx ? { ...it, description: e.target.value } : it
+                                ),
+                              },
+                            }))
+                          }
+                          className="w-full rounded border border-white/10 bg-transparent px-2 py-1 text-[11px] text-zinc-300"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>

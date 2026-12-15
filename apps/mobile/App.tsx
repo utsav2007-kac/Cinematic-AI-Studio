@@ -12,7 +12,9 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import type { WebsiteConfig } from '@cinematic/shared-types';
 
-const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:3000';
+const API_BASE =
+  (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.EXPO_PUBLIC_API_URL ||
+  'http://10.0.2.2:3000';
 
 export default function App() {
   const [tab, setTab] = useState<'create' | 'projects' | 'account'>('create');
