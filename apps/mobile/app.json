@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "Cinematic AI Studio",
+    "slug": "cinematic-ai-studio",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "android": {
+      "package": "com.cinematicaistudio.companion",
+      "adaptiveIcon": {
+        "backgroundColor": "#06070a"
+      }
+    },
+    "extra": {
+      "apiBaseUrl": "http://10.0.2.2:3000"
+    }
+  }
+}
