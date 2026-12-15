@@ -114,16 +114,16 @@ export const SectionContentSchema = z.object({
   body: z.string().optional(),
   primaryCta: ActionButtonSchema.optional(),
   secondaryCta: ActionButtonSchema.optional(),
-  media: z.array(MediaItemSchema).default([]),
-  items: z.array(FeatureItemSchema).default([]),
+  media: z.array(MediaItemSchema).optional(),
+  items: z.array(FeatureItemSchema).optional(),
   videoUrl: z.string().optional(),
   threeDModelPreset: z
     .enum(['torus-luxury', 'cyber-sphere', 'crystal-prism', 'automotive-sculpture', 'architectural-monolith', 'neural-core'])
     .optional(),
-  layoutVariant: z.string().default('default'),
+  layoutVariant: z.string().optional(),
   badgeText: z.string().optional(),
 });
-export type SectionContent = z.infer<typeof SectionContentSchema>;
+export type SectionContent = z.input<typeof SectionContentSchema>;
 
 export const WebsiteSectionSchema = z.object({
   id: z.string(),

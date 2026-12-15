@@ -16,7 +16,7 @@ export interface CinematicHeroProps {
 }
 
 export function CinematicHero({ mode, content, theme, animation }: CinematicHeroProps) {
-  const heroImage = content.media[0]?.url;
+  const heroImage = content.media?.[0]?.url;
 
   return (
     <section

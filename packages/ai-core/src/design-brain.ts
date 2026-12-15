@@ -433,7 +433,8 @@ export async function generateCinematicWebsite(input: GenerationInput): Promise<
   const now = new Date().toISOString();
 
   // Optional LLM enrichment if GEMINI_API_KEY is configured on server
-  if (typeof process !== 'undefined' && process.env?.GEMINI_API_KEY) {
+  const runtimeEnv = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
+  if (runtimeEnv?.GEMINI_API_KEY) {
     try {
       const enriched = await tryEnrichWithGemini(input, styleId, copy);
       if (enriched) {

@@ -41,7 +41,7 @@ export function ScrollStorytelling({ content, theme, animation }: ScrollStorytel
         </div>
 
         <div className="lg:col-span-7 flex flex-col gap-10">
-          {content.items.map((item, index) => (
+          {(content.items ?? []).map((item, index) => (
             <div
               key={item.id}
               className="p-6 sm:p-8 transition-colors"

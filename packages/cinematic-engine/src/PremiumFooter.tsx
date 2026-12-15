@@ -56,7 +56,7 @@ export function PremiumFooter({ content, navigation, theme }: PremiumFooterProps
             <span className="text-xs uppercase tracking-[0.2em]" style={{ color: theme.textSecondary }}>
               Highlights
             </span>
-            {content.items.slice(0, 4).map((item) => (
+            {(content.items ?? []).slice(0, 4).map((item) => (
               <div key={item.id} className="text-sm" style={{ color: theme.textSecondary }}>
                 <span style={{ color: theme.textPrimary }}>{item.title}</span>
                 {item.metric ? ` · ${item.metric}` : ''}

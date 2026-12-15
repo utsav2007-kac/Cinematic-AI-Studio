@@ -85,7 +85,7 @@ export function SectionRenderer({ section, theme, navigation, contained = false 
                 </TextReveal>
               )}
               <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {content.items.slice(0, 4).map((item) => (
+                {(content.items ?? []).slice(0, 4).map((item) => (
                   <div
                     key={item.id}
                     className="p-4 border"
@@ -139,7 +139,7 @@ export function SectionRenderer({ section, theme, navigation, contained = false 
               )}
             </div>
             <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6">
-              {(content.media.length > 0 ? content.media.slice(0, 2) : content.items.slice(0, 2).map((it, idx) => ({
+              {((content.media ?? []).length > 0 ? (content.media ?? []).slice(0, 2) : (content.items ?? []).slice(0, 2).map((it, idx) => ({
                 id: it.id,
                 url: it.imageUrl ?? '',
                 alt: it.title,
@@ -190,7 +190,7 @@ export function SectionRenderer({ section, theme, navigation, contained = false 
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {content.items.map((item, idx) => (
+              {(content.items ?? []).map((item, idx) => (
                 <div
                   key={item.id}
                   className={`p-7 border transition-transform duration-300 hover:-translate-y-1 ${
@@ -234,7 +234,7 @@ export function SectionRenderer({ section, theme, navigation, contained = false 
           }}
         >
           <div className="mx-auto max-w-7xl grid grid-cols-2 lg:grid-cols-4 gap-8">
-            {content.items.slice(0, 4).map((item) => (
+            {(content.items ?? []).slice(0, 4).map((item) => (
               <div key={item.id} className="text-center sm:text-left">
                 <div
                   className="text-3xl sm:text-5xl font-semibold tracking-tight"
@@ -267,7 +267,7 @@ export function SectionRenderer({ section, theme, navigation, contained = false 
               style={{ fontFamily: effectiveTheme.fontDisplay }}
             />
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {content.items.slice(0, 3).map((item) => (
+              {(content.items ?? []).slice(0, 3).map((item) => (
                 <blockquote
                   key={item.id}
                   className="p-7 border flex flex-col justify-between"

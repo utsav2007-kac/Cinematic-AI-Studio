@@ -44,7 +44,7 @@ export function HorizontalScroll({ content, theme, contained = false }: Horizont
     }, trigger);
 
     return () => ctx.revert();
-  }, [contained, content.items.length]);
+  }, [contained, (content.items ?? []).length]);
 
   return (
     <section
@@ -70,7 +70,7 @@ export function HorizontalScroll({ content, theme, contained = false }: Horizont
         ref={trackRef}
         className="flex gap-6 px-6 sm:px-10 lg:px-16 overflow-x-auto lg:overflow-visible snap-x snap-mandatory pb-4"
       >
-        {content.items.map((item, idx) => (
+        {(content.items ?? []).map((item, idx) => (
           <article
             key={item.id}
             className="snap-start shrink-0 w-[82vw] sm:w-[420px] lg:w-[460px] overflow-hidden flex flex-col"
