@@ -1,0 +1,21 @@
+{
+  "name": "cinematic-ai-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI-powered Cinematic Website Generator Platform",
+  "scripts": {
+    "dev": "pnpm --filter @cinematic/web dev",
+    "build": "pnpm --filter @cinematic/web build",
+    "start": "pnpm --filter @cinematic/web start",
+    "typecheck": "pnpm -r typecheck",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0",
+    "typescript": "^5.8.2"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}
