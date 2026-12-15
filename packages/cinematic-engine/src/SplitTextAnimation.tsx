@@ -61,11 +61,14 @@ export function SplitTextAnimation({
   return (
     <Tag ref={containerRef as React.RefObject<never>} className={className} style={style}>
       {words.map((word, idx) => (
-        <span key={`${word}-${idx}`} className="inline-block overflow-hidden align-top mr-[0.26em] pb-[0.06em]">
-          <span data-split-word className="inline-block will-change-transform">
-            {word}
+        <React.Fragment key={`${word}-${idx}`}>
+          <span className="inline-block overflow-hidden align-top pb-[0.06em]">
+            <span data-split-word className="inline-block will-change-transform">
+              {word}
+            </span>
           </span>
-        </span>
+          {idx < words.length - 1 ? ' ' : null}
+        </React.Fragment>
       ))}
     </Tag>
   );

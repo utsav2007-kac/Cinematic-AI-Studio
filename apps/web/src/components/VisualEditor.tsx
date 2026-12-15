@@ -188,13 +188,10 @@ export function VisualEditor({ projectId }: { projectId: string }) {
       userEdited: true,
       animation: { ...style.defaultAnimation },
       content: {
-        eyebrow: 'New Section',
-        headline: `${config.name} — Crafted Section`,
-        subheadline: 'Customize this headline, media, and motion in the right inspector.',
-        items: [
-          { id: 'i1', title: 'Highlight 01', description: 'Tailored cinematic capability.', metric: '01' },
-          { id: 'i2', title: 'Highlight 02', description: 'Responsive & GPU-accelerated.', metric: '02' },
-        ],
+        eyebrow: config.businessCategory,
+        headline: `${config.name} — ${ADDABLE_SECTIONS.find((a) => a.type === type)?.label ?? type}`,
+        subheadline: config.seo.description,
+        items: [],
       },
     };
     commitChange({ ...config, sections: [...config.sections, newSec] });

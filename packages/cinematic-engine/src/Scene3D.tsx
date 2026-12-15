@@ -171,6 +171,26 @@ export function Hero3DScene({
   interactive = false,
   className = 'h-full w-full',
 }: Scene3DProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = React.useState(true);
+  const [reducedMotion, setReducedMotion] = React.useState(false);
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    setReducedMotion(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) setInView(entry.isIntersecting);
+      },
+      { threshold: 0.05 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
   const fallback = (
     <div
       className={`flex items-center justify-center ${className}`}
@@ -179,7 +199,7 @@ export function Hero3DScene({
       }}
     >
       <div
-        className="h-44 w-44 rounded-full blur-2xl animate-pulse"
+        className="h-44 w-44 rounded-full blur-2xl"
         style={{ backgroundColor: `${accentColor}44` }}
       />
     </div>
@@ -187,15 +207,21 @@ export function Hero3DScene({
 
   return (
     <WebGLErrorBoundary fallback={fallback}>
-      <div className={className}>
-        <Canvas camera={{ position: [0, 0, 5.2], fov: 42 }} dpr={[1, 1.75]}>
+      <div ref={containerRef} className={className}>
+        <Canvas
+          camera={{ position: [0, 0, 5.2], fov: 42 }}
+          dpr={[1, 2]}
+          frameloop={!inView || reducedMotion ? 'demand' : 'always'}
+        >
           <ambientLight intensity={0.45} />
           <directionalLight position={[5, 5, 5]} intensity={1.8} color={secondaryColor} />
           <pointLight position={[-4, -3, 3]} intensity={1.2} color={accentColor} />
           <SculptureMesh preset={preset} accentColor={accentColor} secondaryColor={secondaryColor} />
           <Sparkles count={48} scale={6} size={1.8} speed={0.35} color={accentColor} />
           <Environment preset="city" />
-          {interactive && <OrbitControls enableZoom={false} enablePan={false} autoRotate autoRotateSpeed={0.8} />}
+          {interactive && (
+            <OrbitControls enableZoom={false} enablePan={false} autoRotate={!reducedMotion} autoRotateSpeed={0.8} />
+          )}
         </Canvas>
       </div>
     </WebGLErrorBoundary>

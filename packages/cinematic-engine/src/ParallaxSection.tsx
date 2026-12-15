@@ -18,7 +18,9 @@ export function ParallaxSection({ children, speed = 40, className = '' }: Parall
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const gsap = ensureGsapRegistered();
-    const ctx = gsap.context(() => {
+    const mm = gsap.matchMedia();
+
+    mm.add('(min-width: 800px)', () => {
       gsap.fromTo(
         el,
         { y: -speed },
@@ -33,9 +35,9 @@ export function ParallaxSection({ children, speed = 40, className = '' }: Parall
           },
         }
       );
-    }, el);
+    });
 
-    return () => ctx.revert();
+    return () => mm.revert();
   }, [speed]);
 
   return (

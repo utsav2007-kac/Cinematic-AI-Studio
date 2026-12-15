@@ -2,9 +2,32 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Cinematic AI Studio — AI-Powered Cinematic Website Generator',
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || 'https://cinematic-ai-studio-ten.vercel.app'
+  ),
+  title: {
+    default: 'Cinematic AI Studio — AI-Powered Cinematic Website Generator',
+    template: '%s | Cinematic AI Studio',
+  },
   description:
     'Enter any business, brand, product, or idea and generate an extraordinary, GSAP & 3D-powered cinematic website.',
+  openGraph: {
+    type: 'website',
+    title: 'Cinematic AI Studio',
+    description:
+      'AI-powered cinematic website generator with GSAP ScrollTrigger, Lenis, Three.js 3D scenes, and a live visual editor.',
+    siteName: 'Cinematic AI Studio',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Cinematic AI Studio',
+    description:
+      'Generate, visually edit, and export cinematic websites powered by GSAP, Lenis, and React Three Fiber.',
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

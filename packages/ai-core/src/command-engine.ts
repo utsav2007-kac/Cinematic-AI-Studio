@@ -17,6 +17,18 @@ export async function applyAIChatCommand(request: AICommandRequest): Promise<AIC
   const next: WebsiteConfig = structuredClone(config);
   const appliedChanges: string[] = [];
 
+  // Optional Gemini LLM command processor when GEMINI_API_KEY is configured
+  const runtimeEnv = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
+  const apiKey = runtimeEnv?.GEMINI_API_KEY;
+  if (apiKey && !lower.includes('black and gold')) {
+    try {
+      const llmResult = await tryApplyCommandWithGemini(apiKey, command, next, selectedSectionId);
+      if (llmResult) return llmResult;
+    } catch {
+      // Fall through to deterministic command processor
+    }
+  }
+
   // 1. Theme / style switches
   if (lower.includes('black and gold') || lower.includes('luxury')) {
     const goldStyle = getDesignStyle('luxury-black-gold');
@@ -162,6 +174,81 @@ export async function applyAIChatCommand(request: AICommandRequest): Promise<AIC
 
   return {
     summary: appliedChanges.join(' '),
+    appliedChanges,
+    config: validated,
+  };
+}
+
+async function tryApplyCommandWithGemini(
+  apiKey: string,
+  command: string,
+  config: WebsiteConfig,
+  selectedSectionId?: string
+): Promise<AICommandResponse | null> {
+  const editableSections = config.sections
+    .filter((s) => !s.userEdited || s.id === selectedSectionId)
+    .map((s) => ({
+      id: s.id,
+      type: s.type,
+      name: s.name,
+      eyebrow: s.content.eyebrow,
+      headline: s.content.headline,
+      subheadline: s.content.subheadline,
+    }));
+
+  const prompt = `You are a cinematic web editor AI. Apply the user's command to the editable sections below.
+NEVER modify sections not in this list (they are locked by the user).
+Return ONLY JSON:
+{
+  "summary": "short description of changes",
+  "updates": [{ "id": "section-id", "eyebrow": "optional", "headline": "optional", "subheadline": "optional" }]
+}
+User Command: "${command}"
+Selected Section ID: ${selectedSectionId ?? 'none'}
+Editable Sections: ${JSON.stringify(editableSections)}`;
+
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: 'application/json', temperature: 0.4 },
+      }),
+    }
+  );
+  if (!res.ok) return null;
+  const json = (await res.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  const raw = json.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!raw) return null;
+
+  const parsed = JSON.parse(raw) as {
+    summary?: string;
+    updates?: Array<{ id: string; eyebrow?: string; headline?: string; subheadline?: string }>;
+  };
+  if (!parsed.updates?.length) return null;
+
+  const next = structuredClone(config);
+  const appliedChanges: string[] = [];
+  for (const upd of parsed.updates) {
+    const target = next.sections.find((s) => s.id === upd.id);
+    if (!target || (target.userEdited && target.id !== selectedSectionId)) continue;
+    if (upd.eyebrow !== undefined) target.content.eyebrow = upd.eyebrow;
+    if (upd.headline !== undefined) target.content.headline = upd.headline;
+    if (upd.subheadline !== undefined) target.content.subheadline = upd.subheadline;
+    appliedChanges.push(`Updated ${target.name}`);
+  }
+  if (appliedChanges.length === 0) return null;
+
+  next.version = (next.version ?? 1) + 1;
+  next.updatedAt = new Date().toISOString();
+  const validated = WebsiteConfigSchema.parse(next);
+
+  return {
+    summary: parsed.summary || appliedChanges.join(', '),
     appliedChanges,
     config: validated,
   };
